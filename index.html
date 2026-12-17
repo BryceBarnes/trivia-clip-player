@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Clip</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff8ef;font-family:system-ui,sans-serif;overflow:hidden}
+#box{position:absolute;left:50%;top:50%;width:min(100vw,177.78vh);height:min(56.25vw,100vh);transform:translate(-50%,-50%);overflow:hidden;background:#000}
+#box>div,#box iframe{position:absolute;left:0;top:-110px;width:100%;height:calc(100% + 220px);border:0;pointer-events:none}
+.cover{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:24px;background:radial-gradient(120% 90% at 50% 0%,#2a55a3,#142b5c 46%,#08112b);z-index:2;text-align:center}
+.cover h1{margin:0;font:800 clamp(40px,7vw,120px)/1 Georgia,serif;color:#f6c95e}
+.cover p{margin:0;font-size:clamp(18px,2vw,32px);opacity:.85}
+.cover button{font:800 clamp(24px,3vw,48px) system-ui;color:#fff;background:#e0314b;border:0;border-radius:999px;padding:.6em 1.6em;cursor:pointer;box-shadow:0 1rem 2rem rgba(0,0,0,.35)}
+.cover button:disabled{opacity:.5}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="box"><div id="yt"></div></div>
+<div class="cover" id="start"><h1 id="lbl">Movie clip</h1><p id="msg">Loading…</p><button id="go" disabled>▶ Play</button></div>
+<div class="cover" id="end" hidden><h1>That's the clip!</h1><p>Which movie was it? Write it down.</p><button id="back">Back to the game</button></div>
+<script>
+{
+const q=new URLSearchParams(location.hash.slice(1)),id=(q.get('v')||'').replace(/[^\w-]/g,'').slice(0,11),s=Math.max(0,+q.get('s')||0),e=+q.get('e')||0,$=x=>document.getElementById(x);
+$('lbl').textContent=q.get('n')||'Movie clip';
+let p=null,timer=null;
+function finish(){clearInterval(timer);try{p.pauseVideo()}catch(_){}$('end').hidden=false}
+function close(){try{if(document.fullscreenElement)document.exitFullscreen()}catch(_){}window.close();setTimeout(()=>{$('end').querySelector('p').textContent='Close this tab to go back to the game.'},300)}
+$('back').onclick=close;
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('end').hidden)close()});
+if(!id){$('msg').textContent='No clip in this link.'}
+else{
+ window.onYouTubeIframeAPIReady=()=>{p=new YT.Player('yt',{videoId:id,playerVars:{start:Math.floor(s),end:e||undefined,controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,modestbranding:1},
+  events:{onReady:()=>{$('msg').textContent='Tap Play when everyone is watching.';$('go').disabled=false},
+   onStateChange:ev=>{if(ev.data===0)finish()},
+   onError:ev=>{$('msg').textContent='YouTube would not play this clip (error '+ev.data+'). Open it on YouTube instead.'}}})};
+ const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{$('msg').textContent='Could not reach YouTube.'};document.head.appendChild(sc);
+}
+$('go').onclick=()=>{try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}catch(_){}
+ p.unMute();p.setVolume(100);p.seekTo(s,true);p.playVideo();$('start').hidden=true;
+ timer=setInterval(()=>{try{if(e&&p.getCurrentTime()>=e-.2)finish()}catch(_){}},250)};
+}
+</script>
+</body>
+</html>
